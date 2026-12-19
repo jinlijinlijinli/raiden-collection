@@ -1,149 +1,100 @@
-<script setup lang="ts">
-import { Motion, useAnimationFrame, useMotionValue, useTransform } from 'motion-v'
-import { computed, ref, useSlots } from 'vue'
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref, useSlots } from 'vue'
+import './GradientText.css'
 
-interface GradientTextProps {
-    className?: string
-    colors?: string[]
-    animationSpeed?: number
-    showBorder?: boolean
-    direction?: 'horizontal' | 'vertical' | 'diagonal'
-    pauseOnHover?: boolean
-    yoyo?: boolean
-}
-
-const props = withDefaults(defineProps<GradientTextProps>(), {
-    className: '',
-    colors: () => ['#27FF64', '#27FF64', '#A0FFBC'],
-    animationSpeed: 8,
-    showBorder: false,
-    direction: 'horizontal',
-    pauseOnHover: false,
-    yoyo: true
+const props = defineProps({
+  className: { type: String, default: '' },
+  colors: { type: Array, default: () => ['#5227FF', '#FF9FFC', '#B497CF'] },
+  animationSpeed: { type: Number, default: 8 },
+  variant: { type: String, default: 'linear' },
+  angle: { type: Number, default: 90 },
+  scale: { type: Number, default: 3 },
+  glow: { type: Number, default: 0 },
+  showBorder: { type: Boolean, default: false },
+  borderWidth: { type: Number, default: 1.5 },
+  pauseOnHover: { type: Boolean, default: false }
 })
 
+const root = ref(null)
 const slots = useSlots()
-const text = computed(() =>
-    (slots.default?.() ?? []).map(v => v.children).join('')
-)
-
-const isPaused = ref(false)
-const progress = useMotionValue(0)
-const elapsedRef = ref(0)
-const lastTimeRef = ref<number | null>(null)
-
-const animationDuration = props.animationSpeed * 1000
-
-useAnimationFrame(time => {
-    if (isPaused.value) {
-    lastTimeRef.value = null
-    return
-    }
-
-    if (lastTimeRef.value === null) {
-    lastTimeRef.value = time
-    return
-    }
-
-    const deltaTime = time - lastTimeRef.value
-    lastTimeRef.value = time
-    elapsedRef.value += deltaTime
-
-    if (props.yoyo) {
-    const fullCycle = animationDuration * 2
-    const cycleTime = elapsedRef.value % fullCycle
-
-    if (cycleTime < animationDuration) {
-      progress.set((cycleTime / animationDuration) * 100)
-    } else {
-        progress.set(
-        100 - ((cycleTime - animationDuration) / animationDuration) * 100
-        )
-    }
-    } else {
-    progress.set((elapsedRef.value / animationDuration) * 100)
-    }
-})
-
-const backgroundPosition = useTransform(progress, p => {
-    if (props.direction === 'horizontal') {
-    return `${p}% 50%`
-    } else if (props.direction === 'vertical') {
-    return `50% ${p}%`
-    } else {
-    return `${p}% 50%`
-    }
-})
-
-const handleMouseEnter = () => {
-    if (props.pauseOnHover) isPaused.value = true
-}
-
-const handleMouseLeave = () => {
-    if (props.pauseOnHover) isPaused.value = false
-}
-
-const gradientAngle = computed(() =>
-    props.direction === 'horizontal'
-    ? 'to right'
-    : props.direction === 'vertical'
-    ? 'to bottom'
-    : 'to bottom right'
-)
-
-const gradientColors = computed(() => [...props.colors, props.colors[0]].join(', '))
-
-const gradientStyle = computed(() => ({
-    backgroundImage: `linear-gradient(${gradientAngle.value}, ${gradientColors.value})`,
-    backgroundSize:
-    props.direction === 'horizontal'
-        ? '300% 100%'
-        : props.direction === 'vertical'
-        ? '100% 300%'
-        : '300% 300%',
-    backgroundRepeat: 'repeat'
+const text = computed(() => (slots.default?.() ?? []).map(node => node.children ?? '').join(''))
+const palette = computed(() => props.colors.length > 1 ? props.colors : [props.colors[0] || '#fff', props.colors[0] || '#fff'])
+const initialGradient = computed(() => `linear-gradient(${props.angle}deg, ${[...palette.value, palette.value[0]].join(', ')})`)
+const rootStyle = computed(() => ({
+  '--gt-gradient': initialGradient.value,
+  '--gt-border': `${props.borderWidth}px`,
+  '--gt-glow': Math.min(1, Math.max(0, props.glow))
 }))
+
+let frame = 0
+let observer
+let last = 0
+let elapsed = 0
+let inside = false
+let visible = true
+
+function paint() {
+  if (!root.value) return
+  const colors = palette.value
+  const cycle = elapsed / Math.max(0.2, props.animationSpeed)
+  const spin = cycle * Math.PI * 2
+  const scale = Math.min(6, Math.max(1, props.scale))
+  const blobs = colors.map((color, index) => {
+    const rate = 0.55 + ((index * 0.618) % 1) * 0.5
+    const x = 50 + 44 * Math.sin(spin * rate + index * 2.1)
+    const y = 50 + 40 * Math.sin(spin * (rate * 0.83 + 0.21) + index * 1.3)
+    return `radial-gradient(ellipse ${(22 + 12 * scale).toFixed(1)}% ${(60 + 30 * scale).toFixed(1)}% at ${x.toFixed(2)}% ${y.toFixed(2)}%, ${color} 0%, transparent 100%)`
+  })
+  const image = props.variant === 'flow'
+    ? `${blobs.join(', ')}, linear-gradient(${props.angle}deg, ${colors.join(', ')})`
+    : initialGradient.value
+  root.value.style.setProperty('--gt-gradient', image)
+}
+
+function tick(now) {
+  frame = 0
+  const delta = Math.min(0.05, Math.max(0, (now - last) / 1000))
+  last = now
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  if (!reduced && !(props.pauseOnHover && inside)) elapsed += delta
+  paint()
+  if (visible && !reduced && !(props.pauseOnHover && inside)) frame = requestAnimationFrame(tick)
+}
+
+function wake() {
+  if (frame || !visible) return
+  last = performance.now()
+  frame = requestAnimationFrame(tick)
+}
+
+function onEnter() { inside = true }
+function onLeave() { inside = false; wake() }
+
+onMounted(() => {
+  paint()
+  observer = new IntersectionObserver(entries => {
+    visible = entries.some(entry => entry.isIntersecting)
+    if (visible) wake()
+    else {
+      cancelAnimationFrame(frame)
+      frame = 0
+    }
+  })
+  observer.observe(root.value)
+  wake()
+})
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(frame)
+  observer?.disconnect()
+})
 </script>
 
 <template>
-    <Motion
-    tag="div"
-    :class="[
-        'relative mx-auto flex max-w-fit flex-row items-center justify-center rounded-[1.25rem] font-medium backdrop-blur transition-shadow duration-500 overflow-hidden cursor-pointer',
-        className,
-        showBorder && 'py-1 px-2'
-    ]"
-    @mouseenter="handleMouseEnter"
-    @mouseleave="handleMouseLeave"
-    >
-    <Motion
-        tag="div"
-        v-if="showBorder"
-        class="z-0 absolute inset-0 rounded-[1.25rem] pointer-events-none"
-        :style="{ ...gradientStyle, backgroundPosition }"
-    >
-        <div
-        class="z-[-1] absolute bg-black rounded-[1.25rem]"
-        :style="{
-            width: 'calc(100% - 2px)',
-            height: 'calc(100% - 2px)',
-            left: '50%',
-            top: '50%',
-            transform: 'translate(-50%, -50%)'
-        }"
-        />
-    </Motion>
-
-    <Motion
-        tag="div"
-        class="inline-block z-2 relative bg-clip-text text-transparent"
-        :style="{
-        ...gradientStyle,
-        backgroundPosition,
-        WebkitBackgroundClip: 'text'
-        }"
-    >
-        <slot />
-    </Motion>
-    </Motion>
+  <span ref="root" :class="['gradient-text', showBorder && 'gradient-text--border', className]" :style="rootStyle" @pointerenter="onEnter" @pointerleave="onLeave">
+    <span class="gradient-text__inner">
+      <span class="gradient-text__content"><slot /></span>
+      <span v-if="glow > 0" class="gradient-text__glow" aria-hidden="true">{{ text }}</span>
+    </span>
+  </span>
 </template>

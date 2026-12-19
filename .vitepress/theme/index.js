@@ -11,6 +11,8 @@ import giscusTalk from 'vitepress-plugin-comment-with-giscus'
 import { useData } from 'vitepress'  // 保留这个导入，其他地方需要用到 useData
 import backtotop from "./components/backtotop.vue";
 import GradientText from './components/GradientText.vue'
+import StrokeText from './components/StrokeText.vue'
+import HomeColorBends from './components/HomeColorBends.vue'
 import './style/blur.css'
 import './style/sidebarIcon.css';
 /* .vitepress/theme/style/index.css */
@@ -28,13 +30,53 @@ export default {
 
   Layout: () => {
     return h(DefaultTheme.Layout, null, {
+      'layout-top': () => h(HomeColorBends),
+      'home-hero-info-before': () => [
+        h(GradientText, {
+          className: 'raiden-hero-gradient-title',
+          colors: ['#9572cd', '#6e6dc9', '#5b569d', '#474173'],
+          animationSpeed: 8,
+          variant: 'flow',
+          glow: 0.4
+        }, () => '雷电将军文本档案'),
+        h(StrokeText, {
+          className: 'raiden-hero-stroke-title',
+          text: 'Character textual archive',
+          strokeColor: '#6547af',
+          strokeStyle: 'solid',
+          strokeWidth: 1.4,
+          dashLength: 10,
+          drawDuration: 1.6,
+          fillDelay: 0.2,
+          stagger: 0.05,
+          ease: 'power2.out',
+          trigger: 'mount',
+          fillMode: 'wipe',
+          wipeFrom: 'left',
+          fontSize: 60,
+          fontWeight: 800,
+          letterSpacing: -4,
+          marching: false,
+          hoverRedraw: true,
+          shadow: false,
+          fillColor: null,
+          shadowColor: null
+        })
+      ],
       'doc-footer-before': () => h(backtotop), // 使用 doc-footer-before 插槽
     });
   },
 
   setup() {
-    const { frontmatter } = useData();
+    const { frontmatter, isDark } = useData();
     const route = useRoute();
+
+    // Override only the rendered theme; leave the saved document preference alone.
+    const syncPageAppearance = () => {
+      document.documentElement.classList.toggle('dark', frontmatter.value.layout === 'home' || isDark.value)
+    }
+    onMounted(syncPageAppearance)
+    watch([() => route.path, () => frontmatter.value.layout, isDark], syncPageAppearance, { flush: 'post' })
 
     const initZoom = () => {
       // mediumZoom('[data-zoomable]', { background: 'var(--vp-c-bg)' }); // 默认

@@ -5,6 +5,97 @@
 @import '../theme/style/link.css';
 /* style/index.css */
 
+/* React Bits ColorBends — homepage background only. */
+.VPHome,
+.VPNav,
+.VPFooter {
+  position: relative;
+  z-index: 1;
+}
+
+.VPHome {
+  background: transparent;
+}
+
+.Layout:has(.VPHome) .VPHome {
+  margin-bottom: 0;
+}
+
+.Layout:has(.VPHome) .VPFooter {
+  padding-block: 8px;
+}
+
+@media (min-width: 960px) {
+  .VPHome .VPHero {
+    padding-top: calc(var(--vp-nav-height) + clamp(20px, 5vh, 48px));
+    padding-bottom: clamp(16px, 4vh, 36px);
+  }
+
+  .VPHome .VPFeatures .VPFeature .box {
+    padding: clamp(10px, 1.8vh, 18px);
+  }
+
+  .VPHome .VPFeatures .items {
+    margin: -5px;
+  }
+
+  .VPHome .VPFeatures .items > .item {
+    padding: 5px;
+  }
+}
+
+/* rbp-portfolio “See projects” treatment for the home CTA. */
+.VPHome .VPHero .VPButton.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid color-mix(in srgb, var(--vp-c-text-1) 5%, transparent);
+  border-radius: 12px;
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.26);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  transition:
+    color 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+
+.VPHome .VPHero .VPButton.brand::after {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 0.3s ease;
+}
+
+.VPHome .VPHero .VPButton.brand:hover {
+  border-color: color-mix(in srgb, var(--vp-c-text-1) 9%, transparent);
+  color: var(--vp-c-text-1);
+  background: color-mix(in srgb, var(--vp-c-bg) 96%, var(--vp-c-text-1) 4%);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.32);
+}
+
+.VPHome .VPHero .VPButton.brand:hover::after,
+.VPHome .VPHero .VPButton.brand:focus-visible::after {
+  transform: translateX(2px);
+}
+
+.VPHome .VPHero .VPButton.brand:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 3px;
+}
+
+
 
 
 
@@ -103,12 +194,63 @@
 
 
 /* 主页选项卡飘动动画 */
+.VPHome .VPFeatures .VPFeature .title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.VPHome .VPFeatures .home-feature-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  object-fit: contain;
+}
+
+/* Normalize the artwork without changing the shared title alignment. */
+.VPHome .VPFeatures .home-feature-icon[src$="/UI_IconSmall_Take.png"] {
+  padding: 5px;
+}
+
+.VPHome .VPFeatures .home-feature-icon[src$="/UI_BtnIcon_PlayerGirl.png"],
+.VPHome .VPFeatures .home-feature-icon[src$="/UI_BtnIcon_Quest.png"] {
+  padding: 4px;
+}
+
 .VPFeatures .items .item {
     transition: transform .3s;
 }
 
 .VPFeatures .items .item:hover {
     transform: translateY(-5px);
+}
+
+/* 页面底部版权栏使用透明背景 */
+.VPFooter {
+  background: transparent !important;
+}
+
+/* 仅在首页隐藏右上角深浅模式切换；内容页继续保留。 */
+.Layout:has(.VPHome) .VPNavBarAppearance {
+  display: none !important;
+}
+
+/* Hide the theme switch only in the home page's mobile menu. */
+.Layout:has(.VPHome) .VPNavScreen .VPNavScreenAppearance {
+  display: none;
+}
+
+/* 首页“开始”按钮配色 */
+.VPHome .VPHero .VPButton.brand {
+  border-color: #6e6dc9 !important;
+  background-color: #6e6dc9 !important;
+}
+
+.VPHome .VPHero .VPButton.brand:hover,
+.VPHome .VPHero .VPButton.brand:focus-visible,
+.VPHome .VPHero .VPButton.brand:active {
+  border-color: #7c7bde !important;
+  background-color: #7c7bde !important;
 }
 
 
@@ -132,51 +274,3 @@
 }
 
 
-.VPHero .clip {
-  background: linear-gradient(
-    120deg,
-    #8a27ec,
-    #8f33ee,
-    #9941f1,
-    #a86af6,
-    #b889fa,
-    #d4a8ff,
-    #b889fa,
-    #a86af6,
-    #9941f1,
-    #8f33ee,
-    #8a27ec
-  );
-
-  background-size: 250% 100%;
-
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-
-  animation: raidenHeroGradient 12s linear infinite;
-}
-
-@keyframes raidenHeroGradient {
-
-  0% {
-    background-position: 0% 50%;
-  }
-
-  25% {
-    background-position: 50% 50%;
-  }
-
-  50% {
-    background-position: 100% 50%;
-  }
-
-  75% {
-    background-position: 50% 50%;
-  }
-
-  100% {
-    background-position: 0% 50%;
-  }
-
-}

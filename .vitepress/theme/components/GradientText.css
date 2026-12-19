@@ -1,0 +1,9 @@
+.gradient-text { position:relative; display:inline-flex; align-items:center; justify-content:center; max-width:100%; isolation:isolate; }
+.gradient-text--border { padding:.35em .75em; border-radius:999px; }
+.gradient-text--border::before { content:''; position:absolute; inset:0; padding:var(--gt-border); border-radius:inherit; background-image:var(--gt-gradient); -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0); pointer-events:none; }
+.gradient-text__inner { position:relative; display:inline-block; }
+.gradient-text__content,.gradient-text__glow { display:inline-block; background-image:var(--gt-gradient); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.gradient-text__glow { position:absolute; inset:0; z-index:-1; filter:blur(.3em) saturate(1.4); opacity:var(--gt-glow); pointer-events:none; user-select:none; }
+.raiden-hero-gradient-title { max-width:680px; font-size:clamp(42px,5vw,64px); font-weight:700; line-height:1.08; letter-spacing:-.035em; }
+.VPHome .VPHero .name { display:none; }
+@media (max-width:639px) { .raiden-hero-gradient-title { font-size:42px; } }
